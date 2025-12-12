@@ -1,0 +1,1091 @@
+<!doctype html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SSH 端口暴露控制台</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      margin: 24px;
+      background: #f0f2f5;
+      color: #1f2937;
+    }
+
+    h1 {
+      font-size: 24px;
+      margin: 0 0 4px;
+      color: #111827;
+    }
+
+    h2 {
+      font-size: 18px;
+      margin: 0 0 16px;
+      border-bottom: 1px solid #e5e7eb;
+      padding-bottom: 8px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-size: 14px;
+    }
+
+    th,
+    td {
+      padding: 12px 16px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    th {
+      text-align: left;
+      background: #f9fafb;
+      color: #6b7280;
+      font-weight: 600;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .ok {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .off {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    button {
+      padding: 8px 16px;
+      border-radius: 6px;
+      border: 1px solid #d1d5db;
+      background: #fff;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      transition: all 0.2s;
+      color: #374151;
+    }
+
+    button:hover {
+      background: #f9fafb;
+      border-color: #9ca3af;
+    }
+
+    button:active {
+      background: #f3f4f6;
+    }
+
+    button.primary {
+      background: #2563eb;
+      color: white;
+      border-color: #2563eb;
+    }
+
+    button.primary:hover {
+      background: #1d4ed8;
+      border-color: #1d4ed8;
+    }
+
+    button.danger {
+      background: #ef4444;
+      color: white;
+      border-color: #ef4444;
+    }
+
+    button.danger:hover {
+      background: #dc2626;
+      border-color: #dc2626;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    button.sm {
+      padding: 4px 8px;
+      font-size: 12px;
+    }
+
+    input,
+    select {
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid #d1d5db;
+      width: 100%;
+      box-sizing: border-box;
+      font-size: 14px;
+      margin-bottom: 12px;
+    }
+
+    input:focus,
+    select:focus {
+      outline: none;
+      border-color: #2563eb;
+      ring: 2px solid #bfdbfe;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: #374151;
+      margin-bottom: 4px;
+    }
+
+    .muted {
+      color: #6b7280;
+      font-size: 13px;
+    }
+
+    .row-server {
+      background: #f9fafb;
+    }
+
+    .row-server td {
+      font-weight: 600;
+      color: #111827;
+    }
+
+    .container {
+      max-width: 1024px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+    }
+
+    code {
+      background: #f3f4f6;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.9em;
+      color: #db2777;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal {
+      background: #fff;
+      border-radius: 12px;
+      width: 90%;
+      max-width: 600px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+      transform: scale(0.95);
+      transition: transform 0.2s;
+    }
+
+    .modal-backdrop.open .modal {
+      transform: scale(1);
+    }
+
+    .modal-header {
+      padding: 16px 24px;
+      border-bottom: 1px solid #e5e7eb;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-header h3 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .modal-body {
+      padding: 24px;
+    }
+
+    .modal-footer {
+      padding: 16px 24px;
+      border-top: 1px solid #e5e7eb;
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+      background: #f9fafb;
+      border-radius: 0 0 12px 12px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .col-span-2 {
+      grid-column: span 2;
+    }
+
+    .forward-list {
+      margin-top: 12px;
+      border: 1px solid #e5e7eb;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .forward-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 12px;
+      border-bottom: 1px solid #e5e7eb;
+      background: #fff;
+    }
+
+    .forward-item:last-child {
+      border-bottom: none;
+    }
+
+    .forward-item input {
+      margin-bottom: 0;
+    }
+
+    /* New Forward Form Styles */
+    .new-forward-form {
+      display: grid;
+      grid-template-columns: 2fr 1fr 2fr 1fr auto;
+      gap: 12px;
+      align-items: end;
+      padding: 16px;
+      background: #f9fafb;
+      border-radius: 8px;
+      border: 2px dashed #d1d5db;
+    }
+
+    .new-forward-form input,
+    .new-forward-form select {
+      margin-bottom: 0;
+    }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+    }
+  </style>
+  <script>
+    let config = { servers: [] };
+    let currentServerIdx = -1;
+
+    async function request(url, opts) {
+      const res = await fetch(url, Object.assign({ headers: { 'Content-Type': 'application/json' } }, opts));
+      if (!res.ok) {
+        const txt = await res.text();
+        throw new Error(txt || (res.status + ':' + res.statusText));
+      }
+      if (res.status === 204) return null;
+      return res.json();
+    }
+
+    async function loadStatus() {
+      try {
+        const data = await request('/api/status');
+        renderStatus(data.servers);
+      } catch (e) { console.error(e); }
+    }
+
+    async function loadConfig() {
+      try {
+        config = await request('/api/config');
+        if (!config.servers) config.servers = [];
+        renderServerSelect();
+      } catch (e) { console.error(e); }
+    }
+
+    function renderServerSelect() {
+      const select = document.getElementById('new-server-select');
+      if (!select) return;
+      select.innerHTML = '<option value="">请选择服务器</option>';
+      config.servers.forEach((s, idx) => {
+        const opt = document.createElement('option');
+        opt.value = idx;
+        opt.textContent = s.name;
+        select.appendChild(opt);
+      });
+    }
+
+    function renderStatus(servers) {
+      const root = document.getElementById('status-root');
+      root.innerHTML = '';
+      if (!servers || servers.length === 0) {
+        root.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 24px;" class="muted">暂无服务器配置,请点击右上角管理</td></tr>';
+        return;
+      }
+      servers.forEach(s => {
+        const serverRow = document.createElement('tr');
+        serverRow.className = 'row-server';
+        serverRow.innerHTML = `<td colspan="6">服务器: <strong>${s.name}</strong> <span class="muted">${s.user}@${s.host}:${s.port}</span></td>`;
+        root.appendChild(serverRow);
+
+        if (!s.forwards || s.forwards.length === 0) {
+          const emptyRow = document.createElement('tr');
+          emptyRow.innerHTML = `<td colspan="6" class="muted" style="text-align:center">无转发规则</td>`;
+          root.appendChild(emptyRow);
+        } else {
+          s.forwards.forEach(f => {
+            const tr = document.createElement('tr');
+            const remote = `${f.remote_host}:${f.remote_port}`;
+            const local = `127.0.0.1:${f.local_port}`;
+            const status = f.active ? '<span class="tag ok">运行中</span>' : '<span class="tag off">停止</span>';
+            const nameLabel = f.name ? `<span class="tag" style="background:#e5e7eb; color:#374151; margin-right:8px;">${f.name}</span>` : '';
+            tr.innerHTML = `
+                <td style="width: 14ch;"><code>${s.name}:${f.local_port}</code></td>
+                <td><code>${local}</code></td>
+                <td>→</td>
+                <td>${nameLabel}<code>${remote}</code></td>
+                <td>${status}</td>
+                <td style="text-align:right">
+                  <button class="primary sm" ${f.active ? 'disabled' : ''} onclick="startTunnel('${s.name}', ${f.local_port})">启动</button>
+                  <button class="sm" ${!f.active ? 'disabled' : ''} onclick="stopTunnel('${s.name}', ${f.local_port})">停止</button>
+                  <button class="sm danger" onclick="deleteForward('${s.name}', ${f.local_port})">删除</button>
+                </td>`;
+            root.appendChild(tr);
+          })
+        }
+      });
+    }
+
+    async function startTunnel(server, port, bastionOtp = '', targetOtp = '') {
+      // Find server config to check OTP requirements
+      const s = config.servers.find(s => s.name === server);
+      if (!s) {
+        alert('未找到服务器配置');
+        return;
+      }
+
+      const useBastion = !!s.bastion_host;
+      const bastionRequireOtp = s.bastion_require_otp;
+      const targetRequireOtp = s.require_otp;
+
+      // Proactively prompt for OTP
+      if (useBastion && bastionRequireOtp && !bastionOtp) {
+        const otpCode = await promptOTP('bastion');
+        if (otpCode) {
+          return startTunnel(server, port, otpCode, targetOtp);
+        }
+        return;
+      }
+
+      if (targetRequireOtp && !targetOtp) {
+        const otpCode = await promptOTP('target');
+        if (otpCode) {
+          return startTunnel(server, port, bastionOtp, otpCode);
+        }
+        return;
+      }
+
+      try {
+        const payload = {
+          server: server,
+          local_port: port,
+          otp: targetOtp,
+          bastion_otp: bastionOtp
+        };
+
+        const res = await fetch('/api/start', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (res.status === 401) {
+          const data = await res.json();
+          if (data.error === 'BASTION_OTP_REQUIRED') {
+            const otpCode = await promptOTP('bastion');
+            if (otpCode) {
+              return startTunnel(server, port, otpCode, targetOtp);
+            }
+            return;
+          }
+          if (data.error === 'TARGET_OTP_REQUIRED') {
+            const otpCode = await promptOTP('target');
+            if (otpCode) {
+              return startTunnel(server, port, bastionOtp, otpCode);
+            }
+            return;
+          }
+        }
+
+        if (!res.ok) {
+          const txt = await res.text();
+          throw new Error(txt || res.statusText);
+        }
+
+        await loadStatus();
+      } catch (e) {
+        // Check for OTP errors in exception message
+        const errMsg = e.message || '';
+        if (errMsg.includes('OTP required') || errMsg.includes('OTP required but not provided')) {
+          if (errMsg.includes('bastion')) {
+            const otpCode = await promptOTP('bastion');
+            if (otpCode) {
+              return startTunnel(server, port, otpCode, targetOtp);
+            }
+            return;
+          } else {
+            const otpCode = await promptOTP('target');
+            if (otpCode) {
+              return startTunnel(server, port, bastionOtp, otpCode);
+            }
+            return;
+          }
+        }
+        alert('启动失败: ' + e.message);
+      }
+    }
+
+    async function stopTunnel(server, port) {
+      try {
+        await request('/api/stop', { method: 'POST', body: JSON.stringify({ server: server, local_port: port }) });
+        await loadStatus();
+      } catch (e) { alert('停止失败: ' + e.message); }
+    }
+
+    async function deleteForward(serverName, localPort) {
+      if (!confirm('确定删除此转发规则吗？')) return;
+
+      await loadConfig();
+      const serverIdx = config.servers.findIndex(s => s.name === serverName);
+      if (serverIdx === -1) {
+        alert('未找到服务器配置');
+        return;
+      }
+
+      const server = config.servers[serverIdx];
+      const forwardIdx = server.forwards.findIndex(f => f.local_port === localPort);
+      if (forwardIdx === -1) {
+        alert('未找到转发规则');
+        return;
+      }
+
+      server.forwards.splice(forwardIdx, 1);
+      await saveConfig();
+    }
+
+    async function addNewForward() {
+      const serverIdx = parseInt(document.getElementById('new-server-select').value);
+      const name = document.getElementById('new-name').value.trim();
+      const localPort = parseInt(document.getElementById('new-local-port').value);
+      const remoteHost = document.getElementById('new-remote-host').value.trim();
+      const remotePort = parseInt(document.getElementById('new-remote-port').value);
+
+      if (isNaN(serverIdx) || serverIdx < 0) {
+        alert('请选择服务器');
+        return;
+      }
+      if (!localPort || localPort <= 0 || localPort > 65535) {
+        alert('请输入有效的本地端口 (1-65535)');
+        return;
+      }
+      if (!remoteHost) {
+        alert('请输入远端地址');
+        return;
+      }
+      if (!remotePort || remotePort <= 0 || remotePort > 65535) {
+        alert('请输入有效的远端端口 (1-65535)');
+        return;
+      }
+
+      await loadConfig();
+
+      // Check for duplicate local port on the same server
+      const server = config.servers[serverIdx];
+      const duplicate = server.forwards.find(f => f.local_port === localPort);
+      if (duplicate) {
+        alert('该服务器上已存在使用端口 ' + localPort + ' 的转发规则');
+        return;
+      }
+
+      server.forwards.push({
+        name: name,
+        local_port: localPort,
+        remote_host: remoteHost,
+        remote_port: remotePort,
+        enabled: true
+      });
+
+      await saveConfig();
+
+      // Clear form
+      document.getElementById('new-name').value = '';
+      document.getElementById('new-local-port').value = '';
+      document.getElementById('new-remote-host').value = '127.0.0.1';
+      document.getElementById('new-remote-port').value = '';
+      document.getElementById('new-server-select').value = '';
+    }
+
+    // --- Config Management ---
+
+    function openConfigModal() {
+      loadConfig().then(() => {
+        renderServerList();
+        document.getElementById('config-modal').classList.add('open');
+      });
+    }
+
+    function closeConfigModal() {
+      document.getElementById('config-modal').classList.remove('open');
+      document.getElementById('server-form-modal').classList.remove('open');
+    }
+
+    function renderServerList() {
+      const list = document.getElementById('server-list');
+      list.innerHTML = '';
+      config.servers.forEach((s, idx) => {
+        const div = document.createElement('div');
+        div.className = 'forward-item';
+        div.style.justifyContent = 'space-between';
+        div.innerHTML = `
+          <div><strong>${s.name}</strong> <span class="muted">${s.host}</span></div>
+          <div>
+            <button class="sm" onclick="editServer(${idx})">编辑</button>
+            <button class="sm danger" onclick="deleteServer(${idx})">删除</button>
+          </div>
+        `;
+        list.appendChild(div);
+      });
+    }
+
+    function editServer(idx) {
+      currentServerIdx = idx;
+      const s = idx >= 0 ? config.servers[idx] : {
+        name: '', host: '', port: 22, user: 'root',
+        password: '', private_key_path: '', forwards: [],
+        bastion_host: '', bastion_port: 22, bastion_user: '',
+        bastion_password: '', bastion_private_key: '', bastion_require_otp: false, require_otp: false
+      };
+
+      document.getElementById('f-name').value = s.name;
+      document.getElementById('f-host').value = s.host;
+      document.getElementById('f-port').value = s.port;
+      document.getElementById('f-user').value = s.user;
+      document.getElementById('f-pass').value = s.password || '';
+      document.getElementById('f-key').value = s.private_key_path || '';
+      document.getElementById('f-require-otp').checked = s.require_otp || false;
+
+      // Bastion host fields
+      const useBastion = s.bastion_host ? true : false;
+      document.getElementById('use-bastion').checked = useBastion;
+      document.getElementById('f-bastion-host').value = s.bastion_host || '';
+      document.getElementById('f-bastion-port').value = s.bastion_port || 22;
+      document.getElementById('f-bastion-user').value = s.bastion_user || '';
+      document.getElementById('f-bastion-pass').value = s.bastion_password || '';
+      document.getElementById('f-bastion-key').value = s.bastion_private_key || '';
+      document.getElementById('f-bastion-require-otp').checked = s.bastion_require_otp || false;
+      document.getElementById('bastion-config').style.display = useBastion ? 'block' : 'none';
+
+      // Disable save button initially
+      const saveBtn = document.getElementById('btn-save');
+      saveBtn.disabled = true;
+
+      // Add listeners to disable save on change
+      const inputs = ['f-name', 'f-host', 'f-port', 'f-user', 'f-pass', 'f-key'];
+      inputs.forEach(id => {
+        const el = document.getElementById(id);
+        el.oninput = () => {
+          document.getElementById('btn-save').disabled = true;
+        };
+      });
+
+      document.getElementById('server-form-modal').classList.add('open');
+    }
+
+    function toggleBastion() {
+      const checkbox = document.getElementById('use-bastion');
+      const config = document.getElementById('bastion-config');
+      config.style.display = checkbox.checked ? 'block' : 'none';
+    }
+
+    function deleteServer(idx) {
+      if (!confirm('确定删除该服务器配置吗？这将同时删除所有相关的转发规则。')) return;
+      config.servers.splice(idx, 1);
+      saveConfig().then(renderServerList);
+    }
+
+    async function saveServer() {
+      const s = {
+        name: document.getElementById('f-name').value,
+        host: document.getElementById('f-host').value,
+        port: parseInt(document.getElementById('f-port').value),
+        user: document.getElementById('f-user').value,
+        password: document.getElementById('f-pass').value,
+        private_key_path: document.getElementById('f-key').value,
+        require_otp: document.getElementById('f-require-otp').checked,
+        forwards: []
+      };
+
+      // Add bastion host configuration if enabled
+      if (document.getElementById('use-bastion').checked) {
+        s.bastion_host = document.getElementById('f-bastion-host').value;
+        s.bastion_port = parseInt(document.getElementById('f-bastion-port').value) || 22;
+        s.bastion_user = document.getElementById('f-bastion-user').value;
+        s.bastion_password = document.getElementById('f-bastion-pass').value;
+        s.bastion_private_key = document.getElementById('f-bastion-key').value;
+        s.bastion_require_otp = document.getElementById('f-bastion-require-otp').checked;
+      }
+
+      // Keep existing forwards if editing
+      if (currentServerIdx >= 0) {
+        s.forwards = config.servers[currentServerIdx].forwards || [];
+        config.servers[currentServerIdx] = s;
+      } else {
+        config.servers.push(s);
+      }
+
+      await saveConfig();
+      document.getElementById('server-form-modal').classList.remove('open');
+      renderServerList();
+    }
+
+    async function saveConfig() {
+      try {
+        await request('/api/config', { method: 'POST', body: JSON.stringify(config) });
+        await loadStatus(); // refresh main view
+        await loadConfig(); // refresh server select
+      } catch (e) { alert('保存失败: ' + e.message); }
+    }
+
+    let otpResolve = null;
+    let otpType = 'target'; // 'bastion' or 'target'
+
+    async function testConnection(bastionOtp = '', targetOtp = '') {
+      const useBastion = document.getElementById('use-bastion').checked;
+      const bastionRequireOtp = document.getElementById('f-bastion-require-otp').checked;
+      const targetRequireOtp = document.getElementById('f-require-otp').checked;
+
+      console.log('testConnection called with:', { bastionOtp, targetOtp, useBastion, bastionRequireOtp, targetRequireOtp });
+
+      // Proactively prompt for OTP before making the request if required but not provided
+      // Check bastion OTP first (if using bastion)
+      if (useBastion && bastionRequireOtp && !bastionOtp) {
+        console.log('Bastion OTP required but not provided, prompting...');
+        const otpCode = await promptOTP('bastion');
+        if (otpCode) {
+          return testConnection(otpCode, targetOtp);
+        }
+        return; // User cancelled
+      }
+
+      // Then check target OTP
+      if (targetRequireOtp && !targetOtp) {
+        console.log('Target OTP required but not provided, prompting...');
+        const otpCode = await promptOTP('target');
+        if (otpCode) {
+          return testConnection(bastionOtp, otpCode);
+        }
+        return; // User cancelled
+      }
+
+      const s = {
+        host: document.getElementById('f-host').value,
+        port: parseInt(document.getElementById('f-port').value),
+        user: document.getElementById('f-user').value,
+        password: document.getElementById('f-pass').value,
+        private_key_path: document.getElementById('f-key').value,
+        require_otp: targetRequireOtp
+      };
+
+      // Add bastion host if enabled
+      if (useBastion) {
+        s.bastion_host = document.getElementById('f-bastion-host').value;
+        s.bastion_port = parseInt(document.getElementById('f-bastion-port').value) || 22;
+        s.bastion_user = document.getElementById('f-bastion-user').value;
+        s.bastion_password = document.getElementById('f-bastion-pass').value;
+        s.bastion_private_key = document.getElementById('f-bastion-key').value;
+        s.bastion_require_otp = bastionRequireOtp;
+      }
+
+      if (bastionOtp) {
+        s.bastion_otp = bastionOtp;
+      }
+      if (targetOtp) {
+        s.otp = targetOtp;
+      }
+
+      console.log('Sending test request with:', s);
+
+      const btn = document.getElementById('btn-test');
+      const saveBtn = document.getElementById('btn-save');
+      const originalText = btn.innerText;
+      btn.innerText = '连接中...';
+      btn.disabled = true;
+      saveBtn.disabled = true;
+
+      try {
+        const res = await fetch('/api/test', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(s)
+        });
+
+        console.log('Test connection response:', res.status, res.statusText);
+        console.log('Response headers:', Object.fromEntries(res.headers.entries()));
+
+        if (res.status === 401) {
+          // OTP required (fallback for edge cases)
+          const data = await res.json();
+          console.log('401 Data:', data);
+
+          if (data.error === 'BASTION_OTP_REQUIRED') {
+            console.log('Triggering Bastion OTP modal');
+            btn.innerText = originalText;
+            btn.disabled = false;
+            saveBtn.disabled = true;
+            // Show OTP modal for bastion
+            const otpCode = await promptOTP('bastion');
+            if (otpCode) {
+              return testConnection(otpCode, targetOtp);
+            }
+            return;
+          }
+          if (data.error === 'TARGET_OTP_REQUIRED') {
+            btn.innerText = originalText;
+            btn.disabled = false;
+            saveBtn.disabled = true;
+            // Show OTP modal for target
+            const otpCode = await promptOTP('target');
+            if (otpCode) {
+              return testConnection(bastionOtp, otpCode);
+            }
+            return;
+          }
+        }
+
+        if (!res.ok) {
+          const txt = await res.text();
+          const errMsg = txt || res.statusText;
+
+          // Check for OTP-related errors in the response text
+          if (errMsg.includes('OTP required') || errMsg.includes('OTP required but not provided')) {
+            // Determine if it's bastion or target based on error message
+            if (errMsg.includes('bastion')) {
+              btn.innerText = originalText;
+              btn.disabled = false;
+              saveBtn.disabled = true;
+              const otpCode = await promptOTP('bastion');
+              if (otpCode) {
+                return testConnection(otpCode, targetOtp);
+              }
+              return;
+            } else {
+              btn.innerText = originalText;
+              btn.disabled = false;
+              saveBtn.disabled = true;
+              const otpCode = await promptOTP('target');
+              if (otpCode) {
+                return testConnection(bastionOtp, otpCode);
+              }
+              return;
+            }
+          }
+
+          throw new Error(errMsg);
+        }
+
+        alert('连接成功！');
+        saveBtn.disabled = false;
+      } catch (e) {
+        // Also check for OTP errors in exceptions
+        const errMsg = e.message || '';
+        if (errMsg.includes('OTP required') || errMsg.includes('OTP required but not provided')) {
+          if (errMsg.includes('bastion')) {
+            btn.innerText = originalText;
+            btn.disabled = false;
+            saveBtn.disabled = true;
+            const otpCode = await promptOTP('bastion');
+            if (otpCode) {
+              return testConnection(otpCode, targetOtp);
+            }
+            return;
+          } else {
+            btn.innerText = originalText;
+            btn.disabled = false;
+            saveBtn.disabled = true;
+            const otpCode = await promptOTP('target');
+            if (otpCode) {
+              return testConnection(bastionOtp, otpCode);
+            }
+            return;
+          }
+        }
+
+        alert('连接失败: ' + e.message);
+        saveBtn.disabled = true;
+      } finally {
+        btn.innerText = originalText;
+        btn.disabled = false;
+      }
+    }
+
+    function promptOTP(type = 'target') {
+      return new Promise((resolve) => {
+        otpResolve = resolve;
+        otpType = type;
+        const title = type === 'bastion' ? '输入跳板机 OTP 验证码' : '输入目标服务器 OTP 验证码';
+        document.getElementById('otp-modal-title').innerText = title;
+        document.getElementById('otp-input').value = '';
+        document.getElementById('otp-modal').classList.add('open');
+        document.getElementById('otp-input').focus();
+      });
+    }
+
+    function submitOTP() {
+      const otp = document.getElementById('otp-input').value;
+      const resolver = otpResolve;
+      otpResolve = null;
+      document.getElementById('otp-modal').classList.remove('open');
+      if (resolver) {
+        resolver(otp);
+      }
+    }
+
+    function closeOTPModal() {
+      const resolver = otpResolve;
+      otpResolve = null;
+      document.getElementById('otp-modal').classList.remove('open');
+      if (resolver) {
+        resolver(null);
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadStatus();
+      loadConfig();
+      setInterval(() => { loadStatus().catch(() => { }); }, 5000);
+    });
+  </script>
+</head>
+
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div>
+        <h1>SSH 端口暴露控制台</h1>
+        <div class="muted">管理 SSH 隧道与端口转发</div>
+      </div>
+      <button class="primary" onclick="openConfigModal()">管理服务器配置</button>
+    </div>
+
+    <!-- Add New Forward Form -->
+    <div class="card">
+      <h2>添加转发规则</h2>
+      <div class="new-forward-form">
+        <div class="form-field">
+          <label>服务器</label>
+          <select id="new-server-select">
+            <option value="">请选择服务器</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label>名称 (可选)</label>
+          <input type="text" id="new-name" placeholder="例如: MySQL">
+        </div>
+        <div class="form-field">
+          <label>本地端口</label>
+          <input type="number" id="new-local-port" placeholder="3306" min="1" max="65535">
+        </div>
+        <div class="form-field">
+          <label>远端地址</label>
+          <input type="text" id="new-remote-host" value="127.0.0.1" placeholder="127.0.0.1">
+        </div>
+        <div class="form-field">
+          <label>远端端口</label>
+          <input type="number" id="new-remote-port" placeholder="3306" min="1" max="65535">
+        </div>
+        <button class="primary" style="height: 42px;" onclick="addNewForward()">添加</button>
+      </div>
+    </div>
+
+    <!-- Status Table -->
+    <div class="card">
+      <h2>转发规则列表</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>本地监听</th>
+            <th></th>
+            <th>远端目标</th>
+            <th>状态</th>
+            <th style="text-align:right">操作</th>
+          </tr>
+        </thead>
+        <tbody id="status-root"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Config List Modal -->
+  <div id="config-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>服务器配置</h3>
+        <button onclick="closeConfigModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="server-list" class="forward-list" style="margin-bottom: 16px; border:none;"></div>
+        <button class="primary" style="width:100%" onclick="editServer(-1)">+ 添加服务器</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Server Form Modal -->
+  <div id="server-form-modal" class="modal-backdrop" style="z-index: 110;">
+    <div class="modal" style="max-width: 500px;">
+      <div class="modal-header">
+        <h3>编辑服务器</h3>
+        <button onclick="document.getElementById('server-form-modal').classList.remove('open')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="col-span-2">
+            <label>配置名称 (ID)</label>
+            <input type="text" id="f-name" placeholder="例如: prod-db">
+          </div>
+          <div>
+            <label>主机地址 (Host)</label>
+            <input type="text" id="f-host" placeholder="1.2.3.4">
+          </div>
+          <div>
+            <label>SSH 端口</label>
+            <input type="number" id="f-port" value="22">
+          </div>
+          <div class="col-span-2">
+            <label>用户名</label>
+            <input type="text" id="f-user" placeholder="root">
+          </div>
+          <div>
+            <label>密码 (可选)</label>
+            <input type="password" id="f-pass" placeholder="留空则不使用">
+          </div>
+          <div>
+            <label>私钥路径 (可选)</label>
+            <input type="text" id="f-key" placeholder="~/.ssh/id_rsa">
+          </div>
+          <div class="col-span-2">
+            <label style="display: flex; align-items: center; gap: 8px;">
+              <input type="checkbox" id="f-require-otp" style="width: auto; margin: 0;">
+              需要 OTP (一次性密码)
+            </label>
+          </div>
+        </div>
+
+        <!-- Bastion Host Configuration -->
+        <div style="margin-top: 24px; border-top: 1px solid #eee; padding-top: 16px;">
+          <label style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px; cursor: pointer;"
+            onclick="toggleBastion()">
+            <input type="checkbox" id="use-bastion" style="width: auto; margin: 0;">
+            使用跳板机 (Bastion Host)
+          </label>
+
+          <div id="bastion-config" style="display: none;">
+            <div class="form-grid">
+              <div>
+                <label>跳板机地址</label>
+                <input type="text" id="f-bastion-host" placeholder="bastion.example.com">
+              </div>
+              <div>
+                <label>跳板机端口</label>
+                <input type="number" id="f-bastion-port" value="22">
+              </div>
+              <div class="col-span-2">
+                <label>跳板机用户名</label>
+                <input type="text" id="f-bastion-user" placeholder="root">
+              </div>
+              <div>
+                <label>跳板机密码 (可选)</label>
+                <input type="password" id="f-bastion-pass" placeholder="留空则不使用">
+              </div>
+              <div>
+                <label>跳板机私钥路径 (可选)</label>
+                <input type="text" id="f-bastion-key" placeholder="~/.ssh/id_rsa">
+              </div>
+              <div class="col-span-2">
+                <label style="display: flex; align-items: center; gap: 8px;">
+                  <input type="checkbox" id="f-bastion-require-otp" style="width: auto; margin: 0;">
+                  跳板机需要 OTP (一次性密码)
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-test" onclick="testConnection()">测试连接</button>
+        <button id="btn-save" class="primary" onclick="saveServer()">保存配置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OTP Modal -->
+  <div id="otp-modal" class="modal-backdrop" style="z-index: 120;">
+    <div class="modal" style="max-width: 400px;">
+      <div class="modal-header">
+        <h3 id="otp-modal-title">输入 OTP 验证码</h3>
+        <button onclick="closeOTPModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <label>请输入一次性密码 (OTP)</label>
+        <input type="text" id="otp-input" placeholder="123456" autofocus>
+      </div>
+      <div class="modal-footer">
+        <button onclick="closeOTPModal()">取消</button>
+        <button class="primary" onclick="submitOTP()">确认</button>
+      </div>
+    </div>
+  </div>
+
+</body>
+
+</html>
