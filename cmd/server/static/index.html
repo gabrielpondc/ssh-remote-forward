@@ -376,7 +376,8 @@
           s.forwards.forEach(f => {
             const tr = document.createElement('tr');
             const remote = `${f.remote_host}:${f.remote_port}`;
-            const local = `127.0.0.1:${f.local_port}`;
+            const bindAddr = f.bind_addr || '127.0.0.1';
+            const local = `${bindAddr}:${f.local_port}`;
             const status = f.active ? '<span class="tag ok">运行中</span>' : '<span class="tag off">停止</span>';
             const nameLabel = f.name ? `<span class="tag" style="background:#e5e7eb; color:#374151; margin-right:8px;">${f.name}</span>` : '';
             tr.innerHTML = `
@@ -517,6 +518,7 @@
       const serverIdx = parseInt(document.getElementById('new-server-select').value);
       const name = document.getElementById('new-name').value.trim();
       const localPort = parseInt(document.getElementById('new-local-port').value);
+      const allowLan = document.getElementById('new-allow-lan').checked;
       const remoteHost = document.getElementById('new-remote-host').value.trim();
       const remotePort = parseInt(document.getElementById('new-remote-port').value);
 
@@ -552,6 +554,7 @@
         local_port: localPort,
         remote_host: remoteHost,
         remote_port: remotePort,
+        bind_addr: allowLan ? '0.0.0.0' : '127.0.0.1',
         enabled: true
       });
 
@@ -560,6 +563,7 @@
       // Clear form
       document.getElementById('new-name').value = '';
       document.getElementById('new-local-port').value = '';
+      document.getElementById('new-allow-lan').checked = false;
       document.getElementById('new-remote-host').value = '127.0.0.1';
       document.getElementById('new-remote-port').value = '';
       document.getElementById('new-server-select').value = '';
@@ -934,6 +938,12 @@
         <div class="form-field">
           <label>本地端口</label>
           <input type="number" id="new-local-port" placeholder="3306" min="1" max="65535">
+        </div>
+        <div class="form-field" style="display: flex; align-items: center; padding-top: 24px;">
+          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; margin-bottom: 0;">
+            <input type="checkbox" id="new-allow-lan" style="width: auto; margin: 0;">
+            允许局域网访问 (0.0.0.0)
+          </label>
         </div>
         <div class="form-field">
           <label>远端地址</label>

@@ -29,6 +29,7 @@ type ForwardConfig struct {
 	LocalPort  int    `json:"local_port"`
 	RemoteHost string `json:"remote_host"`
 	RemotePort int    `json:"remote_port"`
+	BindAddr   string `json:"bind_addr,omitempty"`
 	Enabled    bool   `json:"enabled,omitempty"`
 }
 
@@ -229,7 +230,11 @@ func (t *Tunnel) run(s *ServerConfig, otp, bastionOtp string) error {
 		}
 	}
 
-	localAddr := fmt.Sprintf("127.0.0.1:%d", t.forward.LocalPort)
+	bindAddr := t.forward.BindAddr
+	if bindAddr == "" {
+		bindAddr = "127.0.0.1"
+	}
+	localAddr := fmt.Sprintf("%s:%d", bindAddr, t.forward.LocalPort)
 	l, err := net.Listen("tcp", localAddr)
 	if err != nil {
 		_ = client.Close()
